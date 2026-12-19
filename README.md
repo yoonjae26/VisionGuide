@@ -59,6 +59,9 @@ decides what is dangerous, and sends back one short Korean sentence that the pho
   </tr>
 </table>
 
+Full demo videos (faces and screens blurred) are in the [v2.0 release](https://github.com/yoonjae26/VisionGuide/releases/tag/v2.0):
+`VisionGuide_demo_blurred.mp4` (38 s, narrated) and `VisionGuide_walk_external_blurred.mp4` (2 min 20 s, outside view).
+
 The phone **speaks** each sentence (works in silent mode), **vibrates** on critical events for users
 who cannot hear well, and shows the sentence as a large **caption**. Double-tap asks
 "what is around me?" (주변 설명).
