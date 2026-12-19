@@ -1,0 +1,16 @@
+# Obstacle detector on AIHub 인도보행 bbox (29 classes, pedestrian view). Package split reused (by folder).
+# Data dir is a symlink mirror so Ultralytics label caches are written outside the read-only package.
+base_model: yolo11n.pt
+data: ./data/processed/aihub_bbox_yolo/data.yaml
+epochs: 15
+imgsz: 640
+batch: 128
+device: 0
+workers: 32
+seed: 0
+patience: 5
+hsv_v: 0.5
+degrees: 3.0
+perspective: 0.0005
+project: ./runs/detection
+name: yolo11n_aihub29_v1

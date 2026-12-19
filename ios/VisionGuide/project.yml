@@ -1,0 +1,33 @@
+# XcodeGen spec → generates VisionGuide.xcodeproj on the Mac:
+#   brew install xcodegen && cd ios/VisionGuide && xcodegen generate && open VisionGuide.xcodeproj
+name: VisionGuide
+options:
+  bundleIdPrefix: kr.ac.visionguide
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  VisionGuide:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    settings:
+      base:
+        # A free Apple ID needs a globally unique id → change "demo" to something of your own if Xcode complains.
+        PRODUCT_BUNDLE_IDENTIFIER: kr.ac.visionguide.demo
+        PRODUCT_NAME: VisionGuide
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_PREVIEWS: NO
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: VisionGuide
+        NSCameraUsageDescription: 보행 안내를 위해 카메라와 LiDAR를 사용합니다.
+        NSLocalNetworkUsageDescription: 같은 네트워크의 안내 서버(노트북)에 연결합니다.
+        UIRequiredDeviceCapabilities: [arkit]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSupportsIndirectInputEvents: true

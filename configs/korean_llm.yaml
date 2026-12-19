@@ -1,0 +1,11 @@
+base_model: LGAI-EXAONE/EXAONE-3.5-2.4B-Instruct
+data_dir: ./data/processed/korean_guidance
+output_dir: ./runs/korean_llm/exaone24b_lora_v1
+seed: 0
+epochs: 3
+batch_size: 16
+lr: 2.0e-4
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+target_modules: [q_proj, k_proj, v_proj, out_proj, c_fc_0, c_fc_1, c_proj]

@@ -8,5 +8,5 @@
   <path d="M26 48 Q34 39 42 48" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.75"/>
 </g>
 <text x="196" y="102" font-size="56" font-weight="700" fill="#14365C" letter-spacing="-1">Vision<tspan fill="#12A57A">Guide</tspan></text>
-<text x="198" y="140" font-size="21" fill="#5B6675">Real-time stair warnings for people who are blind or have low vision</text>
-<text x="74" y="200" font-size="17" fill="#5B6675">시각장애인을 위한 실시간 계단 경고 · YOLO11n-pose · TensorRT</text><rect x="72" y="236" width="248" height="34" rx="17" fill="#F2F5F8"/><circle cx="90" cy="253" r="5" fill="#FFC629"/><text x="102" y="259" font-size="16" fill="#14365C">v1 · Stair-edge detector</text><rect x="332.4" y="236" width="258" height="34" rx="17" fill="#F2F5F8"/><circle cx="350.4" cy="253" r="5" fill="#12A57A"/><text x="362.4" y="259" font-size="16" fill="#14365C">v2 · Assistive app (soon)</text></svg>
+<text x="198" y="140" font-size="21" fill="#5B6675">Real-time walking guidance for people who are blind or have low vision</text>
+<text x="74" y="200" font-size="17" fill="#5B6675">시각장애인을 위한 실시간 보행 안내 · YOLO · LiDAR · 한국어 음성</text><rect x="72" y="236" width="248" height="34" rx="17" fill="#F2F5F8"/><circle cx="90" cy="253" r="5" fill="#FFC629"/><text x="102" y="259" font-size="16" fill="#14365C">v1 · Stair-edge detector</text><rect x="332.4" y="236" width="258" height="34" rx="17" fill="#F2F5F8"/><circle cx="350.4" cy="253" r="5" fill="#12A57A"/><text x="362.4" y="259" font-size="16" fill="#14365C">v2 · iPhone app prototype</text></svg>

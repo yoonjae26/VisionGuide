@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>VisionGuide</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #000; color: #fff;
+    font: 16px -apple-system, system-ui, sans-serif; overflow: hidden; }
+  #wrap { position: fixed; inset: 0; }
+  video, canvas#ov { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #top { position: absolute; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 8px) 12px 8px;
+    background: linear-gradient(#000c, #0000); font-size: 13px; line-height: 1.4; }
+  #say { position: absolute; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 96px);
+    font-size: 26px; font-weight: 700; text-align: center; text-shadow: 0 2px 6px #000; min-height: 1.2em; }
+  #say.crit { color: #ff5a5a; }
+  #bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 10px;
+    padding: 12px 12px calc(env(safe-area-inset-bottom) + 12px); background: linear-gradient(#0000, #000c); }
+  button { flex: 1; font-size: 20px; padding: 16px 0; border: 0; border-radius: 14px; background: #2d6cdf; color: #fff; }
+  button.sec { background: #444; flex: 0 0 26%; font-size: 16px; }
+  button.off { background: #a33; }
+  button.pill { display: block; margin-top: 6px; padding: 6px 12px; font-size: 14px; border-radius: 99px;
+    background: #444; flex: none; }
+  button.pill.on { background: #c0392b; }
+  .ok { color: #6f6; } .bad { color: #f66; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <video id="v" playsinline muted autoplay></video>
+  <canvas id="ov"></canvas>
+  <div id="top"><span id="conn" class="bad">연결 안 됨</span> · <span id="stat">시작 버튼을 누르세요</span>
+    <button id="rec" class="pill">📷 수집 OFF</button></div>
+  <div id="say"></div>
+  <div id="bar">
+    <button id="go">시작</button>
+    <button id="test" class="sec">🔈 테스트</button>
+    <button id="mute" class="sec">🔊 소리 ON</button>
+  </div>
+</div>
+<canvas id="cap" hidden></canvas>
+<script>
+// VisionGuide phone web client (Mode A, spec §6.2). Camera → JPEG over WSS → server pipeline →
+// Korean guidance spoken with iOS speechSynthesis. One frame in flight (server also drops stale ones).
+const SEND_LONG = 640, JPEG_Q = 0.7, MAX_FPS = 8;
+// Approximate pinhole model of the iPhone main (1x) camera: ~69° FOV on the long side.
+const HFOV_LONG_DEG = 69;
+const $ = id => document.getElementById(id);
+const video = $("v"), cap = $("cap"), ov = $("ov"), say = $("say");
+let ws = null, running = false, inFlight = false, frameId = 0, lastSend = 0, muted = false;
+let grav = null, last = null, lastSpoken = { text: "", t: 0 }, rtts = [];
+let recording = false, nCaptured = 0;
+
+function beta2grav(e) {
+  // W3C deviceorientation (beta about x, gamma about y) → gravity in back-camera frame
+  // (x right, y down, z forward), portrait. Derivation: g_dev = R^T·(0,0,-1); cam = (x, -y, -z).
+  if (e.beta == null || e.gamma == null) return;
+  const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180;
+  grav = [Math.sin(g) * Math.cos(b), Math.sin(b), Math.cos(g) * Math.cos(b)];
+}
+
+async function sensors() {
+  try {
+    if (typeof DeviceOrientationEvent !== "undefined" && DeviceOrientationEvent.requestPermission)
+      await DeviceOrientationEvent.requestPermission();
+  } catch (e) { console.warn(e); }
+  window.addEventListener("deviceorientation", beta2grav);
+}
+
+let koVoice = null, speakStart = 0;
+function pickVoice() {
+  const vs = speechSynthesis.getVoices();
+  koVoice = vs.find(v => /^ko/i.test(v.lang)) || null;
+  return vs.length;
+}
+pickVoice();
+speechSynthesis.onvoiceschanged = pickVoice;
+
+function speak(text, crit) {
+  if (muted || !text) return;
+  const now = Date.now();
+  if (!crit && text === lastSpoken.text && now - lastSpoken.t < 4000) return;
+  // iOS Safari can leave `speaking` stuck true (e.g. after the camera starts) → unstick after 6 s
+  const stuck = speechSynthesis.speaking && now - speakStart > 6000;
+  if (crit || stuck) speechSynthesis.cancel();
+  else if (speechSynthesis.speaking) return;  // never queue non-critical speech behind old speech
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "ko-KR"; u.rate = 1.1; u.volume = 1;
+  if (koVoice) u.voice = koVoice;
+  u.onerror = e => { $("stat").textContent = "음성 오류: " + (e.error || "?"); };
+  speechSynthesis.resume();  // iOS sometimes starts paused
+  speechSynthesis.speak(u);
+  speakStart = now;
+  lastSpoken = { text, t: now };
+}
+
+function connect() {
+  const url = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws";
+  ws = new WebSocket(url);
+  ws.onopen = () => { $("conn").textContent = "연결됨"; $("conn").className = "ok"; inFlight = false; };
+  ws.onclose = () => {
+    $("conn").textContent = "연결 끊김 — 재연결 중"; $("conn").className = "bad";
+    if (running) { speak("서버 연결이 끊겼습니다", true); setTimeout(connect, 1500); }
+  };
+  ws.onmessage = ev => {
+    const r = JSON.parse(ev.data);
+    if (r.type === "pong") return;
+    inFlight = false;
+    last = r;
+    if (r.captured) { nCaptured++; $("rec").textContent = `📷 수집 ON · ${nCaptured}장`; }
+    if (r.client_timestamp_ms) { rtts.push(Date.now() - r.client_timestamp_ms); if (rtts.length > 20) rtts.shift(); }
+    const g = r.guidance;
+    if (g && g.text) {
+      const crit = g.urgency === "CRITICAL" || g.requires_stop;
+      say.textContent = g.text; say.className = crit ? "crit" : "";
+      speak(g.text, crit);
+    }
+    const rtt = rtts.length ? Math.round(rtts.slice().sort((a, b) => a - b)[rtts.length >> 1]) : 0;
+    $("stat").textContent = `왕복 ${rtt}ms · 서버 ${Math.round(r.processing_ms || 0)}ms · 길 ${r.path ? r.path.status : "-"}` +
+      (r.stairs && r.stairs.detected ? ` · 계단 ${r.stairs.direction || "?"}` : "") +
+      (grav ? "" : " · 기울기 센서 없음");
+    draw();
+  };
+}
+
+function draw() {
+  const W = ov.clientWidth, H = ov.clientHeight, dpr = devicePixelRatio || 1;
+  if (ov.width !== W * dpr) { ov.width = W * dpr; ov.height = H * dpr; }
+  const c = ov.getContext("2d");
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, W, H);
+  if (!last || !video.videoWidth) return;
+  // map normalized frame coords to the object-fit:cover display
+  const vw = video.videoWidth, vh = video.videoHeight, s = Math.max(W / vw, H / vh);
+  const ox = (W - vw * s) / 2, oy = (H - vh * s) / 2;
+  const sx = cap.width, sy = cap.height;
+  c.lineWidth = 3; c.font = "bold 15px -apple-system";
+  for (const o of last.obstacles || []) {
+    const [x1, y1, x2, y2] = o.bbox.map((v, i) => v <= 1.0001 ? v : v / (i % 2 ? sy : sx));
+    const X = ox + x1 * vw * s, Y = oy + y1 * vh * s, w = (x2 - x1) * vw * s, h = (y2 - y1) * vh * s;
+    c.strokeStyle = o.in_path ? "#ff4040" : "#ffd23f";
+    c.strokeRect(X, Y, w, h);
+    c.fillStyle = c.strokeStyle; c.fillText(o.class, X + 4, Y + 17);
+  }
+  const cl = last.path && last.path.centerline;
+  if (cl && cl.length > 1) {
+    c.strokeStyle = "#3fe07a"; c.lineWidth = 5; c.beginPath();
+    cl.forEach(([x, y], i) => { const X = ox + x / sx * vw * s, Y = oy + y / sy * vh * s; i ? c.lineTo(X, Y) : c.moveTo(X, Y); });
+    c.stroke();
+  }
+}
+
+function loop() {
+  if (!running) return;
+  requestAnimationFrame(loop);
+  const now = performance.now();
+  if (inFlight || !ws || ws.readyState !== 1 || !video.videoWidth || now - lastSend < 1000 / MAX_FPS) return;
+  const vw = video.videoWidth, vh = video.videoHeight, k = SEND_LONG / Math.max(vw, vh);
+  cap.width = Math.round(vw * k); cap.height = Math.round(vh * k);
+  cap.getContext("2d").drawImage(video, 0, 0, cap.width, cap.height);
+  const longPx = Math.max(cap.width, cap.height);
+  const f = longPx / 2 / Math.tan(HFOV_LONG_DEG / 2 * Math.PI / 180);
+  const hdr = { type: "frame", frame_id: ++frameId, timestamp_ms: Date.now(), width: cap.width, height: cap.height,
+    intrinsics: [f, f, cap.width / 2, cap.height / 2], gravity: grav,
+    capabilities: { web: true, intrinsics_approx: true, sceneDepth: false, record: recording } };
+  inFlight = true; lastSend = now;
+  cap.toBlob(b => {
+    if (!b || ws.readyState !== 1) { inFlight = false; return; }
+    ws.send(JSON.stringify(hdr));
+    ws.send(b);
+  }, "image/jpeg", JPEG_Q);
+  setTimeout(() => { inFlight = false; }, 3000);  // never stall forever on a lost reply
+}
+
+$("go").onclick = async () => {
+  if (running) {
+    running = false; $("go").textContent = "시작"; ws && ws.close();
+    video.srcObject && video.srcObject.getTracks().forEach(t => t.stop());
+    speechSynthesis.cancel(); return;
+  }
+  // iOS: speech + sensor permission must start inside a user gesture
+  speak("안내를 시작합니다", true);
+  await sensors();
+  try {
+    video.srcObject = await navigator.mediaDevices.getUserMedia({ audio: false,
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 960 } } });
+    await video.play();
+  } catch (e) { $("stat").textContent = "카메라 오류: " + e.message; return; }
+  running = true; $("go").textContent = "정지";
+  connect(); loop();
+};
+$("mute").onclick = () => {
+  muted = !muted;
+  $("mute").textContent = muted ? "🔇 소리 OFF" : "🔊 소리 ON";
+  $("mute").className = muted ? "sec off" : "sec";
+  if (muted) speechSynthesis.cancel(); else speak("소리를 켰습니다", true);
+};
+$("rec").onclick = () => {
+  recording = !recording;
+  $("rec").className = recording ? "pill on" : "pill";
+  $("rec").textContent = recording ? `📷 수집 ON · ${nCaptured}장` : `📷 수집 OFF (${nCaptured}장)`;
+};
+$("test").onclick = () => {
+  const n = pickVoice();
+  const was = muted; muted = false;
+  speak("음성 안내 테스트입니다. 앞에 장애물이 있습니다.", true);
+  muted = was;
+  say.className = "";
+  say.textContent = `음성 ${n}개 · 한국어: ${koVoice ? koVoice.name : "없음"}` + (was ? " · 소리 OFF 상태" : "");
+};
+</script>
+</body>
+</html>

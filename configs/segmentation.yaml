@@ -1,0 +1,19 @@
+# Ready to run once Cityscapes and/or Mapillary Vistas are downloaded (currently blocked:
+# both need registration). Campus images must stay in val/test only (spec §8.1-A-7).
+base_model: nvidia/segformer-b0-finetuned-ade-512-512   # ADE20K head replaced by 9-class head
+train_size: [512, 512]
+val_size: [512, 1024]
+batch: 32
+workers: 16
+epochs: 40
+lr: 1.0e-4
+dice_weight: 0.5
+seed: 0
+project: ./runs/segmentation
+name: segformer_b0_common9_v1
+train_sources:
+  - {kind: cityscapes, root: ./data/raw/cityscapes, split: train}
+  # - {kind: mapillary, root: ./data/raw/mapillary, split: training}
+val_sources:
+  - {name: cityscapes_val, kind: cityscapes, root: ./data/raw/cityscapes, split: val}
+  # - {name: campus_val, kind: folder, root: ./data/raw/campus_custom, split: val}

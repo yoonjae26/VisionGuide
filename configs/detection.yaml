@@ -1,0 +1,16 @@
+base_model: yolo11n.pt
+data: ./data/processed/coco_safety_yolo/data.yaml
+epochs: 60
+imgsz: 640
+batch: 128
+device: 0
+workers: 24
+seed: 0
+patience: 15
+hsv_v: 0.5
+degrees: 3.0
+perspective: 0.0005
+project: ./runs/detection
+name: yolo11n_coco_safety16_v1
+# campus classes (trash_bin, signboard, glass_door, fire_extinguisher, construction_barrier,
+# low_obstacle, overhead_obstacle, stair_handrail, umbrella_stand) need campus_custom labels.

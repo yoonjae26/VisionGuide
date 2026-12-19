@@ -1,0 +1,20 @@
+# Common path-segmentation label schema (spec §3.1 / §4.2).
+# Source-dataset classes are mapped by *name* (see inference/label_mapping.py).
+# 'walkable' for navigation = floor ∪ sidewalk ∪ alley ∪ tactile_paving (∪ landing later).
+version: 2
+ignore_index: 255
+classes:
+  - {id: 0, name: floor,     walkable: true}   # indoor floor / corridor / rug / path
+  - {id: 1, name: sidewalk,  walkable: true}   # outdoor pedestrian path / crosswalk area
+  - {id: 2, name: road,      walkable: false}
+  - {id: 3, name: stairs,    walkable: false}  # handled by stair module, never "flat walkable"
+  - {id: 4, name: curb,      walkable: false}
+  - {id: 5, name: grass,     walkable: false}  # grass / terrain / vegetation ground
+  - {id: 6, name: wall,      walkable: false}  # wall / building / fence / door frame
+  - {id: 7, name: obstacle,  walkable: false}  # static objects, poles, furniture, vehicles, people
+  - {id: 8, name: other,     walkable: false}  # sky, ceiling, everything else
+  - {id: 9, name: alley,     walkable: true}   # shared lane without sidewalk (cars too) — AIHub alley/*
+  - {id: 10, name: tactile_paving, walkable: true}  # braille guide blocks — AIHub braille_guide_blocks/*
+  - {id: 11, name: crosswalk, walkable: false}  # needs a signal; never part of a straight corridor
+# 'landing' is not annotated in any dataset we have; it will be added only from
+# campus_custom labels (planned id 12) — not assumed.

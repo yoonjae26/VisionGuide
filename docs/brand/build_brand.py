@@ -60,14 +60,14 @@ def banner(dark):
         deco.append(f'<circle cx="{x}" cy="{y-38}" r="5" fill="{YEL}" opacity="{0.35+0.1*i:.2f}"/><circle cx="{x+64}" cy="{y-38}" r="5" fill="{YEL}" opacity="{0.35+0.1*i:.2f}"/>')
     chips = ""
     cx = 72
-    for label, col in (("v1 · Stair-edge detector", YEL), ("v2 · Assistive app (soon)", GREEN)):
+    for label, col in (("v1 · Stair-edge detector", YEL), ("v2 · iPhone app prototype", GREEN)):
         wd = 18 + len(label) * 9.6
         chips += f'<rect x="{cx}" y="236" width="{wd:.0f}" height="34" rx="17" fill="{chip_bg}"/><circle cx="{cx+18}" cy="253" r="5" fill="{col}"/><text x="{cx+30}" y="259" font-size="16" fill="{ink}">{label}</text>'
         cx += wd + 12
     body = "".join(deco) + mark(72, 46, 0.9) + f'''
 <text x="196" y="102" font-size="56" font-weight="700" fill="{ink}" letter-spacing="-1">Vision<tspan fill="{YEL if dark else GREEN}">Guide</tspan></text>
-<text x="198" y="140" font-size="21" fill="{sub}">Real-time stair warnings for people who are blind or have low vision</text>
-<text x="74" y="200" font-size="17" fill="{sub}">시각장애인을 위한 실시간 계단 경고 · YOLO11n-pose · TensorRT</text>''' + chips
+<text x="198" y="140" font-size="21" fill="{sub}">Real-time walking guidance for people who are blind or have low vision</text>
+<text x="74" y="200" font-size="17" fill="{sub}">시각장애인을 위한 실시간 보행 안내 · YOLO · LiDAR · 한국어 음성</text>''' + chips
     return svg(1280, 320, body, bg)
 
 w(f"{BR}/banner-light.svg", banner(False))
@@ -177,8 +177,35 @@ xs = [(40, 170, "Camera", "30 fps video"), (250, 200, "YOLO11n-pose", "edge = 2 
 for i, (x, wd, a, b) in enumerate(xs):
     body += node(x, 112, wd, a, b, YEL if i == 1 else NAVY)
     if i: body += arrow(xs[i-1][0] + xs[i-1][1], x, 150)
-body += f'<text x="490" y="232" font-size="13" font-weight="700" fill="{GREEN}" letter-spacing="1.5">v2 · NEXT</text>'
+body += f'<text x="490" y="232" font-size="13" font-weight="700" fill="{GREEN}" letter-spacing="1.5">v2 · APP</text>'
 body += f'<path d="M845 188 V264 H{490+200+8}" fill="none" stroke="{GREEN}" stroke-width="2" stroke-dasharray="6 5"/>'
 body += f'<rect x="490" y="240" width="200" height="48" rx="12" fill="#FFFFFF" stroke="{GREEN}" stroke-width="2" stroke-dasharray="6 5"/><text x="590" y="270" font-size="15" font-weight="700" fill="{INK}" text-anchor="middle">Korean voice app</text>'
-w(f"{FIG}/pipeline.svg", card(W, H + 10, "How it works", "v1 turns each camera frame into a stair warning; v2 wraps it in an app that speaks.", body))
+w(f"{FIG}/pipeline.svg", card(W, H + 10, "How it works", "v1 turns each camera frame into a stair warning; v2 builds the full app around it.", body))
+
+# v2 architecture
+W, H = 1000, 480
+b = ""
+def box(x, y, wd, ht, t1, t2, col, fill="#FFFFFF"):
+    return f'<rect x="{x}" y="{y}" width="{wd}" height="{ht}" rx="12" fill="{fill}" stroke="{col}" stroke-width="2"/><text x="{x+wd/2}" y="{y+ht/2-4}" font-size="15" font-weight="700" fill="{INK}" text-anchor="middle">{t1}</text><text x="{x+wd/2}" y="{y+ht/2+16}" font-size="12" fill="{MUTED}" text-anchor="middle">{t2}</text>'
+# phone column
+b += f'<text x="40" y="104" font-size="13" font-weight="700" fill="{NAVY}" letter-spacing="1.5">IPHONE APP</text>'
+b += box(40, 116, 200, 70, "Camera + LiDAR", "ARKit · depth · gravity", NAVY)
+b += box(40, 380, 200, 80, "Speak · vibrate · show", "Korean TTS · haptics · caption", GREEN)
+# server
+b += f'<rect x="300" y="92" width="660" height="306" rx="16" fill="{BG2}"/>'
+b += f'<text x="320" y="118" font-size="13" font-weight="700" fill="{NAVY}" letter-spacing="1.5">GPU SERVER · FastAPI WebSocket</text>'
+mods = [("Stair edges", "YOLO11n-pose (v1)", YEL), ("Obstacles", "YOLO11n", NAVY), ("Walkable path", "SegFormer-B0", NAVY), ("Depth", "LiDAR or Depth Anything", NAVY)]
+for i, (a, c, col) in enumerate(mods):
+    b += box(320, 132 + i * 64, 200, 54, a, c, col)
+b += box(570, 190, 170, 96, "Safety engine", "rules · temporal fusion", RED)
+b += box(780, 190, 160, 96, "Guidance", "Korean sentence ≤ 60 chars", GREEN)
+for i in range(4):
+    y = 159 + i * 64
+    b += f'<path d="M520 {y} C545 {y} 545 238 562 238" fill="none" stroke="{MUTED}" stroke-width="1.6"/>'
+b += arrow(740, 780, 238)
+b += f'<path d="M240 151 H300 V159 H312" fill="none" stroke="{NAVY}" stroke-width="2"/><path d="M310 153 L320 159 L310 165Z" fill="{NAVY}"/>'
+b += f'<text x="246" y="143" font-size="11" fill="{MUTED}">WSS frames</text>'
+b += f'<path d="M860 286 V420 H248" fill="none" stroke="{GREEN}" stroke-width="2"/><path d="M250 414 L240 420 L250 426Z" fill="{GREEN}"/>'
+b += f'<text x="560" y="438" font-size="12" fill="{MUTED}" text-anchor="middle">guidance JSON · 68 ms round trip (p50, loopback)</text>'
+w(f"{FIG}/architecture.svg", card(W, H, "VisionGuide v2 architecture", "The phone senses and speaks; the server sees and decides. Critical warnings never depend on the LLM.", b))
 print("ok")

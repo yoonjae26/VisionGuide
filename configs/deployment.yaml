@@ -1,0 +1,14 @@
+# Server inference config (Mode A). Works out of the box with public models + the v1.0 stair weights.
+device: cuda:0
+detector_weights: yolo11n.pt
+# Our fine-tuned SegFormer-B0 (AIHub + ADE20K + Mapillary, 12 classes; AIHub walkable IoU 0.937)
+# is not distributed (AIHub terms). The public ADE20K SegFormer below is used instead.
+segmenter_model: nvidia/segformer-b0-finetuned-ade-512-512
+depth_model: depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf
+# download stair_v3.pt from the v1.0 release into weights/
+stair_weights: weights/stair_v3.pt
+depth_every_n: 2
+# Monocular metric depth is NOT validated outdoors yet -> distances are not spoken.
+speak_mono_depth_distance: false
+use_llm: false
+llm_model: null

@@ -7,7 +7,8 @@ venv/
 *.engine
 *.onnx
 # datasets and training runs
-data/
+/data/*
+!/data/annotations/
 runs/
 datasets/
 # large demo videos (full versions are in Releases)

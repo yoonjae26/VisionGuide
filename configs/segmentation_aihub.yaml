@@ -1,0 +1,17 @@
+# Path segmentation on AIHub 인도보행 영상 surface masks (pedestrian view, Korean sidewalks).
+# Package split (by folder, md5 80/10/10) is reused as-is; the package is read-only.
+base_model: nvidia/segformer-b0-finetuned-ade-512-512   # ADE20K head replaced by the 12-class head
+train_size: [512, 512]
+val_size: [544, 960]
+batch: 32
+workers: 32
+epochs: 20
+lr: 1.0e-4
+dice_weight: 0.5
+seed: 0
+project: ./runs/segmentation
+name: segformer_b0_aihub_common12_v1
+train_sources:
+  - {kind: aihub_surface, root: ./data/raw/aihub_sidewalk/surface, split: train, reduce: 2}
+val_sources:
+  - {name: aihub_val, kind: aihub_surface, root: ./data/raw/aihub_sidewalk/surface, split: val, reduce: 2}

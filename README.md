@@ -6,7 +6,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/yoonjae26/VisionGuide/releases/tag/v1.0"><img src="https://img.shields.io/badge/release-v1.0-14365C?style=flat-square" alt="release v1.0"></a>
+  <a href="https://github.com/yoonjae26/VisionGuide/releases"><img src="https://img.shields.io/badge/release-v2.0-14365C?style=flat-square" alt="release v2.0"></a>
+  <img src="https://img.shields.io/badge/status-research%20prototype-FFC629?style=flat-square&labelColor=14365C" alt="research prototype">
+  <img src="https://img.shields.io/badge/iOS-ARKit%20%2B%20LiDAR-14365C?style=flat-square" alt="iOS ARKit + LiDAR">
   <img src="https://img.shields.io/badge/model-YOLO11n--pose-FFC629?style=flat-square&labelColor=14365C" alt="YOLO11n-pose">
   <img src="https://img.shields.io/badge/TensorRT-FP16-12A57A?style=flat-square&labelColor=14365C" alt="TensorRT FP16">
   <img src="https://img.shields.io/badge/python-3.12-14365C?style=flat-square" alt="Python 3.12">
@@ -14,17 +16,24 @@
 </p>
 
 <p align="center">
-  <a href="#results">Results</a> ·
+  <a href="#the-app-v2">App</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#v1-stair-detector-results">v1 results</a> ·
+  <a href="#v2-system-results">v2 results</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#weights-and-demos">Weights</a> ·
   <a href="#roadmap">Roadmap</a> ·
   <a href="docs/brand/BRAND.md">Brand</a>
 </p>
 
-**VisionGuide** warns people who are blind or have low vision about stairs before they reach them.
-This is **v1**, the detection core: a YOLO11n-pose model that finds every stair edge in a camera
-frame and decides, in under a millisecond, whether to warn. **v2**, the assistive app with Korean
-voice guidance, is built on top of it.
+**VisionGuide** is a walking assistant for people who are blind or have low vision. An iPhone
+streams its camera and LiDAR to a GPU server, which finds stairs, obstacles and the walkable path,
+decides what is dangerous, and sends back one short Korean sentence that the phone speaks aloud.
+
+| Release | What it is |
+|---|---|
+| [**v1.0**](https://github.com/yoonjae26/VisionGuide/releases/tag/v1.0) · Stair-edge detector | YOLO11n-pose model, experiments E1–E4, TensorRT export, weights |
+| [**v2.0**](https://github.com/yoonjae26/VisionGuide/releases/tag/v2.0) · App prototype | iPhone app, streaming server, safety engine, Korean guidance |
 
 <table>
   <tr>
@@ -40,7 +49,38 @@ voice guidance, is built on top of it.
   <br><sub><b>Left: v1</b> (no negative images) sees phantom stair edges on a plain floor. <b>Right: v3</b> (3,000 negatives) stays silent.</sub>
 </p>
 
-## How it works
+## The app (v2)
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/media/app_stairs.gif" width="240" alt="App guiding down stairs"><br><sub>Going down: <i>천천히 한 계단씩 내려가세요. 난간을 잡으세요.</i></sub></td>
+    <td align="center" width="33%"><img src="docs/media/app_screen_50.jpg" width="240" alt="App asking the user to stop"><br><sub>Stairs ahead: <i>잠시 멈춰 주세요. 주변을 확인해 주세요.</i></sub></td>
+    <td align="center" width="33%"><img src="docs/media/app_end_of_stairs.gif" width="240" alt="App at the end of stairs"><br><sub>Going up, then <i>계단이 끝난 것으로 확인됩니다.</i></sub></td>
+  </tr>
+</table>
+
+The phone **speaks** each sentence (works in silent mode), **vibrates** on critical events for users
+who cannot hear well, and shows the sentence as a large **caption**. Double-tap asks
+"what is around me?" (주변 설명).
+
+> **Prototype status.** The app was built with a free Apple developer account, so installed
+> copies expire after 7 days. The source is complete: build it yourself with Xcode
+> ([ios/VisionGuide/README.md](ios/VisionGuide/README.md)), or run the server-side pipeline on a video
+> without any phone ([docs/RUNNING.md](docs/RUNNING.md)).
+
+## Architecture
+
+<p align="center"><img src="docs/figures/architecture.svg" width="100%" alt="iPhone sends camera and LiDAR frames to a GPU server running stair, obstacle, path and depth models, a safety engine and Korean guidance, and gets back a sentence to speak"></p>
+
+| Part | Code | Notes |
+|---|---|---|
+| iPhone app | [`ios/VisionGuide`](ios/VisionGuide) | SwiftUI + ARKit, LiDAR depth, AVSpeech, haptics |
+| Server | [`server/`](server) | FastAPI WebSocket, always processes the newest frame, drops stale results |
+| Perception | [`inference/`](inference) | stair edges (v1 model), obstacles, path segmentation, depth, temporal fusion |
+| Decisions | [`navigation/`](navigation) | safety engine, stair direction from depth + gravity, guidance director |
+| Language | [`language/`](language) | Korean templates; optional LoRA LLM, every output validated, never used for critical events |
+
+## How the stair detector works (v1)
 
 <p align="center"><img src="docs/figures/pipeline.svg" width="100%" alt="Camera to YOLO11n-pose to alarm rule to stair warning; v2 adds a Korean voice app"></p>
 
@@ -48,7 +88,7 @@ Each stair edge is predicted as a line with **two keypoints**, so the model lear
 step, not just a box around the staircase. A warning fires when **at least 2 edges** have
 **confidence ≥ 0.35**.
 
-## Results
+## v1 stair detector results
 
 A stair warning can fail in three ways, and v1 measures all three with one script,
 [`experiments/yolo_safety_experiments.py`](experiments/yolo_safety_experiments.py):
@@ -100,6 +140,25 @@ edge is visible, so the "≥ 2 edges" rule cannot fire.
 
 </details>
 
+## v2 system results
+
+Measured on the GPU server with the scripts in this repo (details in [docs/model_card.md](docs/model_card.md)).
+
+| What | Result |
+|---|---|
+| End-to-end server pipeline | **46 ms** mean, 102 ms p95 per frame (640 px, FP16, depth every 2nd frame), 223 MB GPU |
+| WebSocket round trip | **68 ms** p50, 158 ms p95, 0 dropped frames (80 frames at 8 FPS, loopback) |
+| Stair direction (up/down) from LiDAR-style depth + gravity | decided on 81% of 154 RGB-D frames, **98.8% correct** when decided |
+| Walkable-path segmentation (SegFormer-B0) | walkable IoU **0.937** on AIHub sidewalk test, 0.819 floor IoU on NYU indoor |
+| Korean guidance, EXAONE 2.4B + LoRA | **100%** pass the safety validator (base model: 35%), 350 ms p50 |
+| Safety rules | 39 unit tests (`pytest tests`) |
+
+**Design choices that came out of these numbers**
+
+- Fixed Korean templates also pass 100% at ~0 ms, so the LLM is **optional**; critical warnings always use templates.
+- Monocular depth over-estimates distance by about 15%, so **distances are not spoken** unless LiDAR depth is available.
+- A stair warning needs the edge to be seen in 3 of 6 frames, which removes single-frame flicker.
+
 ## Quick start
 
 ```bash
@@ -115,7 +174,14 @@ edges = r.keypoints.xy                      # one (2, 2) line per stair edge
 print("STAIRS AHEAD" if len(edges) >= 2 else "clear")
 ```
 
-Reproduce the experiments (needs the datasets below):
+Run the whole v2 pipeline on a video, or start the server for the app: see **[docs/RUNNING.md](docs/RUNNING.md)**.
+
+```bash
+python -m pytest -q tests                                                  # 39 safety-rule tests
+python scripts/run_pipeline_offline.py --input walk.mp4 --out runs/demo    # overlays + guidance log
+```
+
+Reproduce the v1 experiments (needs the datasets below):
 
 ```bash
 export VG_ROOT=/path/to/your/workdir   # folder that holds data/ and runs/ (default: current folder)
@@ -137,6 +203,11 @@ All files are in the [**v1.0 release**](https://github.com/yoonjae26/VisionGuide
 
 `demo_v3.mp4` and `demo_v1_vs_v3.mp4` are the full-length demo videos.
 
+**v2 weights are not distributed.** The path-segmentation model was fine-tuned on AIHub data, whose
+terms restrict redistribution, and the Korean LoRA adapter is built on EXAONE (research-use license).
+`configs/deployment.yaml` therefore uses public models (YOLO11n, SegFormer-B0 ADE20K, Depth Anything V2)
+plus `stair_v3.pt`, so the server runs out of the box.
+
 ## Repository layout
 
 ```
@@ -146,6 +217,13 @@ training/           train_stair.py
 evaluation/         evaluate_stairs.py (edge matching, recall, mAP)
 export/             ONNX / TensorRT export
 experiments/        yolo_safety_experiments.py and its raw results (E1–E4)
+ios/VisionGuide/    iPhone app (SwiftUI, ARKit, LiDAR, speech)
+server/             FastAPI WebSocket server and web demo page
+inference/          perception models and temporal fusion
+navigation/         safety engine, stair direction, guidance director
+language/           Korean templates, LLM adapter and validator
+tests/              safety-rule unit tests
+docs/               RUNNING, model card, dataset card, safety
 docs/brand/         logo, banner, colors (BRAND.md)
 docs/figures/       README charts
 docs/media/         demo clips and GIF
@@ -158,12 +236,15 @@ Datasets are not included. Download them from their sources and follow each one'
 - **Stairs:** [Stair dataset with depth maps](https://data.mendeley.com/datasets/p28ncjnvgk/2) (Mendeley, CC BY 4.0). Each label is one stair edge given as two endpoints; converted with `scripts/prepare/stair_lines_to_yolo.py`.
 - **Negatives:** [COCO 2017](https://cocodataset.org/) images with no stairs, sampled by `scripts/prepare/add_stair_negatives.py`.
 - **Indoor false-alarm test:** the NYU Depth v2 test split.
+- **v2 path segmentation:** AIHub 인도보행 영상 (surface masks), ADE20K, Mapillary Vistas. See [docs/dataset_card.md](docs/dataset_card.md) for every dataset and its license.
 
 ## Roadmap
 
 - [x] **v1 · Stair-edge detector:** model, experiments E1–E4, TensorRT export
-- [ ] Lower the threshold to 0.2, add night-time stair data, vote across several frames
-- [ ] **v2 · VisionGuide app:** phone camera, Korean voice guidance, navigation
+- [x] **v2 · App prototype:** iPhone app, streaming server, safety engine, Korean voice guidance
+- [ ] Lower the stair threshold to 0.2 and add night-time stair data
+- [ ] Run the models on the phone (Core ML) so no server is needed
+- [ ] Field test with blind and low-vision users, with their consent and a supervisor
 
 ## License
 

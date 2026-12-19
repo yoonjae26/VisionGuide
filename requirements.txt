@@ -3,12 +3,25 @@
 torch==2.14.1
 torchvision
 ultralytics==8.4.216
+transformers>=5.24,<6
+timm
 opencv-python-headless
 numpy<2.5
 scipy
 pillow
 pyyaml
 matplotlib
+# server
+fastapi
+uvicorn[standard]
+websockets
+pydantic
+# export (optional: tensorrt)
 onnx
 onnxslim
-# optional, for the TensorRT FP16 speed test (E3): tensorrt
+# optional Korean LLM (training/finetune_korean_llm.py, use_llm: true)
+peft==0.22.0
+accelerate
+huggingface_hub
+# tests
+pytest
