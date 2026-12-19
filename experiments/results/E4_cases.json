@@ -1,0 +1,22 @@
+{
+  "false_alarm_examples": [
+    "data/processed/nyu_test_rgb/1125.jpg",
+    "data/raw/coco/val2017/000000049759.jpg",
+    "data/raw/coco/val2017/000000108026.jpg",
+    "data/processed/nyu_test_rgb/1178.jpg"
+  ],
+  "v3_misses": [
+    "data/processed/stair_lines_yolo_v2/images/test/train_color_127_night_l.jpg",
+    "data/processed/stair_lines_yolo_v2/images/test/train_color_265_night_l.jpg",
+    "data/processed/stair_lines_yolo_v2/images/test/train_color_320_night.jpg",
+    "data/processed/stair_lines_yolo_v2/images/test/train_color_321_night_l.jpg",
+    "data/processed/stair_lines_yolo_v2/images/test/train_color_341_night_l.jpg",
+    "data/processed/stair_lines_yolo_v2/images/test/train_color_341_night_r.jpg",
+    "data/processed/stair_lines_yolo_v2/images/test/train_color_407_night_r.jpg",
+    "data/processed/stair_lines_yolo_v2/images/test/train_sh_color_170.jpg",
+    "data/processed/stair_lines_yolo_v2/images/test/val_color_162_night_l.jpg",
+    "data/processed/stair_lines_yolo_v2/images/test/val_color_162_night_r.jpg",
+    "data/processed/stair_lines_yolo_v2/images/test/val_color_399_night_r.jpg",
+    "data/processed/stair_lines_yolo_v2/images/test/val_color_407_night_l.jpg"
+  ]
+}

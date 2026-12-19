@@ -1,0 +1,25 @@
+root: .
+boundary:
+  base_model: yolo11n-pose.pt
+  data: ./data/processed/stair_lines_yolo_v3/data.yaml
+  epochs: 200
+  imgsz: 512
+  batch: 64
+  device: 0
+  workers: 16
+  seed: 0
+  patience: 50
+  lr0: 0.01
+  mosaic: 1.0
+  degrees: 5.0
+  hsv_v: 0.5
+  project: ./runs/stair
+  name: yolo11n_pose_lines_v2_neg
+direction:
+  slope_thresh: 0.25
+  min_edges_3d: 3
+  vote_window: 7
+  vote_ratio: 0.6
+presence:
+  # StairNet (IEEE DataPort, subscription) not yet accessible → classifier disabled.
+  classifier_weights: null

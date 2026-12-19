@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+# weights and engines go to GitHub Releases, not the repo
+*.pt
+*.engine
+*.onnx
+# datasets and training runs
+data/
+runs/
+datasets/
+# large demo videos (full versions are in Releases)
+demo_*.mp4
+.DS_Store
+Thumbs.db

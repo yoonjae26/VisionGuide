@@ -1,0 +1,14 @@
+# Tested on Python 3.12, CUDA 13.0 (NVIDIA H200)
+# pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
+torch==2.14.1
+torchvision
+ultralytics==8.4.216
+opencv-python-headless
+numpy<2.5
+scipy
+pillow
+pyyaml
+matplotlib
+onnx
+onnxslim
+# optional, for the TensorRT FP16 speed test (E3): tensorrt

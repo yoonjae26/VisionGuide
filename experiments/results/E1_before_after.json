@@ -1,0 +1,23 @@
+{
+  "v1 (no negatives)": {
+    "pose_mAP50": 0.955,
+    "pose_mAP50_95": 0.934,
+    "stair_recall@0.35": 0.984,
+    "false_alarm_COCO-val@0.35": 0.247,
+    "false_alarm_NYU indoor@0.35": 0.274
+  },
+  "v2 (+355 negatives)": {
+    "pose_mAP50": 0.955,
+    "pose_mAP50_95": 0.933,
+    "stair_recall@0.35": 0.978,
+    "false_alarm_COCO-val@0.35": 0.005,
+    "false_alarm_NYU indoor@0.35": 0.009
+  },
+  "v3 (+3,000 negatives)": {
+    "pose_mAP50": 0.961,
+    "pose_mAP50_95": 0.942,
+    "stair_recall@0.35": 0.967,
+    "false_alarm_COCO-val@0.35": 0.0,
+    "false_alarm_NYU indoor@0.35": 0.0
+  }
+}
